@@ -139,10 +139,10 @@ struct AppLanguageTests {
 }
 
 struct CurrencyCompactTextTests {
-    @Test func 원화는_만_단위로_축약() {
-        #expect(Currency.krw.compactText(local: 248_900) == "₩24.9만")
-        #expect(Currency.krw.compactText(local: 10_000) == "₩1만")          // ".0" 제거
-        #expect(Currency.krw.compactText(local: 150_000_000) == "₩1.5억")
+    @Test func 원화는_만_단위로_축약하고_소수_2자리() {
+        #expect(Currency.krw.compactText(local: 248_900) == "₩24.89만")
+        #expect(Currency.krw.compactText(local: 10_000) == "₩1.00만")       // 자릿수 고정 (폭 출렁임 방지)
+        #expect(Currency.krw.compactText(local: 150_000_000) == "₩1.50억")
     }
 
     @Test func 원화_1만_미만은_정수_그대로() {
@@ -151,30 +151,31 @@ struct CurrencyCompactTextTests {
     }
 
     @Test func 엔화는_일본어_단위() {
-        #expect(Currency.jpy.compactText(local: 38_500) == "¥3.9万")
-        #expect(Currency.jpy.compactText(local: 2_000_000) == "¥200万")
+        #expect(Currency.jpy.compactText(local: 38_500) == "¥3.85万")
+        #expect(Currency.jpy.compactText(local: 2_000_000) == "¥200.00万")
     }
 
     @Test func 달러는_K와_M_단위() {
-        #expect(Currency.usd.compactText(local: 112_345) == "$112.3K")     // 비트코인 급
-        #expect(Currency.usd.compactText(local: 1_500_000) == "$1.5M")
+        #expect(Currency.usd.compactText(local: 112_346) == "$112.35K")    // 비트코인 급
+        #expect(Currency.usd.compactText(local: 1_500_000) == "$1.50M")
     }
 
-    @Test func 달러_1만_미만은_자릿수_단계별() {
-        #expect(Currency.usd.compactText(local: 1_234.56) == "$1,235")     // 1,000 이상 정수(천 단위 구분)
-        #expect(Currency.usd.compactText(local: 175.23) == "$175")         // 100 이상 정수
-        #expect(Currency.usd.compactText(local: 45.678) == "$45.7")        // 10 이상 소수 1자리
-        #expect(Currency.eur.compactText(local: 8.912) == "€8.91")         // 10 미만 소수 2자리
+    @Test func 달러_1만_미만은_항상_소수_2자리() {
+        #expect(Currency.usd.compactText(local: 1_234.56) == "$1,234.56")
+        #expect(Currency.usd.compactText(local: 175.23) == "$175.23")
+        #expect(Currency.usd.compactText(local: 45.678) == "$45.68")
+        #expect(Currency.eur.compactText(local: 8.912) == "€8.91")
+        #expect(Currency.usd.compactText(local: 175) == "$175.00")
     }
 
     @Test func 음수는_기호_앞에_마이너스() {
-        #expect(Currency.usd.compactText(local: -12.5) == "-$12.5")
+        #expect(Currency.usd.compactText(local: -12.5) == "-$12.50")
     }
 
     @Test func 반올림으로_다음_단위에_닿으면_단위를_올린다() {
-        #expect(Currency.usd.compactText(local: 999_950) == "$1M")          // 1000K가 아니라 1M
-        #expect(Currency.krw.compactText(local: 99_999_600) == "₩1억")      // 9999.96만 → 반올림 1만만 = 1억
-        #expect(Currency.usd.compactText(local: 999_940) == "$999.9K")      // 경계 직전은 그대로
+        #expect(Currency.usd.compactText(local: 999_996) == "$1.00M")       // 1000.00K가 아니라 1.00M
+        #expect(Currency.krw.compactText(local: 99_999_960) == "₩1.00억")   // 9999.996만 → 1.00억
+        #expect(Currency.usd.compactText(local: 999_940) == "$999.94K")     // 경계 직전은 그대로
     }
 }
 

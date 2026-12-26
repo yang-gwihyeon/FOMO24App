@@ -85,6 +85,10 @@ final class PriceStore {
     /// 마켓 상단 탭 (즐겨찾기 · 전체 · 분류). 저장하지 않고 실행마다 init에서 정한다.
     var marketTab: MarketTab = .all
 
+    /// 마켓 검색어. 비어 있지 않으면 탭과 무관하게 전체 종목에서 찾는다 (규칙은 FOMOCore `TickerSearch`).
+    var searchQuery = ""
+    var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
+
     /// 토스트 메시지 (FOMO 추가 확인 등). 표시 후 nil로 초기화.
     var toast: String?
 
@@ -193,9 +197,12 @@ final class PriceStore {
 
     // MARK: - 정렬 (대표 시세 기준)
 
-    /// 정렬 → 탭 필터가 적용된 표시 종목 목록.
+    /// 정렬 → 탭 필터가 적용된 표시 종목 목록. 검색 중에는 탭 대신 검색 결과(가까운 순, 같은 순위는 정렬 순서).
     var displayedTickers: [String] {
-        marketTab.filter(sortedTickers, favorites: favoriteTickers, category: Catalog.category(for:))
+        if isSearching {
+            return TickerSearch.search(searchQuery, in: sortedTickers.compactMap(Catalog.entry(for:)))
+        }
+        return marketTab.filter(sortedTickers, favorites: favoriteTickers, category: Catalog.category(for:))
     }
 
     private var sortedTickers: [String] {

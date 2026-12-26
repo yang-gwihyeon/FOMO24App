@@ -131,6 +131,31 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["market.tab.all"].isSelected, "전체 종목 보기 후 전체 탭이 아님")
     }
 
+    /// 검색: 돋보기 → 오타 섞인 검색어로도 종목이 나오고 → 없는 검색어는 빈 목록 → 취소하면 탭 바로 복귀.
+    func test_마켓_검색_오타_허용_및_취소() throws {
+        let firstPrice = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '$'")).firstMatch
+        XCTAssertTrue(firstPrice.waitForExistence(timeout: 25), "25초 내 시세($) 미표시")
+        let total = app.cells.count
+
+        app.buttons["market.search.open"].tap()
+        let field = app.textFields["market.search.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "검색창이 열리지 않음")
+        XCTAssertFalse(app.buttons["market.tab.all"].exists, "검색 중에는 탭 바가 숨어야 함")
+
+        field.typeText("nvdia")   // NVIDIA의 오타
+        XCTAssertTrue(app.staticTexts["NVDA"].waitForExistence(timeout: 5), "오타 검색어(nvdia)로 NVDA를 못 찾음")
+        XCTAssertLessThan(app.cells.count, max(total, 2), "검색해도 목록이 줄지 않음")
+        attach("7-search-typo")
+
+        field.typeText("zzzzzz")
+        XCTAssertTrue(app.cells.firstMatch.waitForNonExistence(timeout: 5), "없는 검색어인데 종목이 남아 있음")
+        attach("7b-search-empty")
+
+        app.buttons["market.search.cancel"].tap()
+        XCTAssertTrue(app.buttons["market.tab.all"].waitForExistence(timeout: 5), "취소 후 탭 바가 돌아오지 않음")
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 5), "취소 후 목록이 돌아오지 않음")
+    }
+
     /// 스크린샷을 결과 번들에 영구 첨부 — scripts/smoke.sh 가 xcresulttool로 PNG 추출.
     private func attach(_ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())

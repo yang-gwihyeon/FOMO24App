@@ -48,11 +48,11 @@ enum WK {
     }
 
     /// 라이브 액티비티용: USD 가격을 액티비티 시작 시점 통화로 환산해 기호+자릿수 포맷.
-    /// 1,000 이상은 통화 무관 정수(천 단위 구분) — 아일랜드 폭이 좁아 소수 자리를 버린다.
+    /// 달러·유로·파운드는 금액 크기와 무관하게 소수 2자리, 원·엔은 정수 (통화 자체에 소수가 없음).
     static func priceText(usd: Double, in attributes: PriceActivityAttributes) -> String {
         let currency = attributes.currency
         let local = attributes.localPrice(usd: usd)
-        let fmt = (local >= 1000 || currency.fractionDigits == 0) ? groupedFmt : twoDigitFmt
+        let fmt = currency.fractionDigits == 0 ? groupedFmt : twoDigitFmt
         let number = fmt.string(from: NSNumber(value: local)) ?? String(Int(local))
         return currency.symbol + number
     }
@@ -70,18 +70,18 @@ enum WK {
         String(format: "%@%.2f%%", pct >= 0 ? "+" : "", pct)
     }
 
-    // MARK: - 컴팩트(접힌 아일랜드) 전용 — 폭이 좁아 가격은 축약, 등락률은 소수 1자리
+    // MARK: - 컴팩트(접힌 아일랜드) 전용 — 폭이 좁아 가격은 단위 축약, 소수는 가격·등락률 모두 2자리
 
     /// 컴팩트 트레일링용 축약 가격. 규칙과 테스트는 FOMOCore `Currency.compactText`.
     static func compactPriceText(usd: Double, in attributes: PriceActivityAttributes) -> String {
         attributes.currency.compactText(local: attributes.localPrice(usd: usd))
     }
 
-    /// "1.3%" / "-1.3%" — 소수 1자리, 양수 부호 생략(색이 방향을 보여줌). 확장 뷰의 "+1.23%"보다 두 글자 절약.
+    /// "1.23%" / "-1.23%" — 소수 2자리, 양수 부호 생략(색이 방향을 보여줌).
     static func compactPctText(_ pct: Double) -> String {
-        // -0.04 → "-0.0%"(파란 마이너스 0) 방지: 소수 1자리로 0이 되는 값은 부호 없이 0.0%
-        let rounded = (pct * 10).rounded() / 10
-        return String(format: "%.1f%%", rounded == 0 ? 0 : rounded)
+        // -0.004 → "-0.00%"(파란 마이너스 0) 방지: 소수 2자리로 0이 되는 값은 부호 없이 0.00%
+        let rounded = (pct * 100).rounded() / 100
+        return String(format: "%.2f%%", rounded == 0 ? 0 : rounded)
     }
 }
 
