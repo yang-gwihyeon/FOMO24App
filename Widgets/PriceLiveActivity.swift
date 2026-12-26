@@ -48,8 +48,8 @@ struct PriceLiveActivity: Widget {
                     .font(.system(size: 12, weight: .bold))
                     .lineLimit(1)
             } compactTrailing: {
-                // 가격 + 등락률 한 줄. 컴팩트 영역은 양쪽 합쳐 10자 안팎이라 가격은 축약(₩24.9만·$112.3K),
-                // 등락률은 소수 1자리. 티커는 리딩에 유지 — 여러 종목 추적 시 식별용.
+                // 가격 + 등락률 한 줄. 가격은 단위 축약(₩24.89만·$112.35K), 가격·등락률 모두 소수 2자리.
+                // 티커는 리딩에 유지 — 여러 종목 추적 시 식별용.
                 HStack(spacing: 2) {
                     Text(WK.compactPriceText(usd: context.state.price, in: context.attributes))
                         .font(.system(size: 10, weight: .bold, design: .rounded))
@@ -61,7 +61,7 @@ struct PriceLiveActivity: Widget {
                         .foregroundStyle(WK.changeColor(context.state.changePct >= 0))
                         .lineLimit(1)
                 }
-                .minimumScaleFactor(0.8)   // 극단값(₩1.2억 +12.3%)에서 잘림 대신 소폭 축소
+                .minimumScaleFactor(0.6)   // 소수 2자리로 글자가 늘어난 만큼, 긴 값($1,234.56 -12.34%)은 잘림 대신 축소
             } minimal: {
                 Circle()
                     .fill(WK.changeColor(context.state.changePct >= 0))

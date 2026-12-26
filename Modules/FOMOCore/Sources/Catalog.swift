@@ -100,6 +100,10 @@ public enum Catalog {
         }
     }
 
+    public static func entry(for ticker: String) -> Entry? {
+        stateLock.withLock { _byTicker[ticker] }
+    }
+
     public static var tickerSet: Set<String> { Set(tracked.map { $0.ticker }) }
 
     public static func name(for ticker: String, language: AppLanguage) -> String {

@@ -9,6 +9,8 @@ struct DashboardView: View {
     /// 닫으면 이번 실행 동안만 숨김, 추적을 시작하면 즉시 사라짐.
     @State private var islandTipDismissed = false
     @State private var chartTarget: ChartTarget?
+    /// 검색창 열림 여부. 열려 있는 동안 탭 바 자리에 검색창이 들어간다 (검색은 탭과 무관하게 전체 종목 대상).
+    @State private var searchOpen = false
     private var showIslandTip: Bool {
         #if DEBUG
         // 스크린샷 자동화용 숨김 플래그 (DEBUG 전용)
@@ -83,8 +85,12 @@ struct DashboardView: View {
         // 타이틀·통화·정렬 바는 상단 고정, 그 아래 종목 리스트만 스크롤.
         // 풀투리프레시는 리스트에만 → 스피너가 필터 바와 주식 정보 사이에 표시됨.
         VStack(spacing: 0) {
-            HeaderView()
-            MarketTabBar()
+            HeaderView(searchOpen: $searchOpen)
+            if searchOpen {
+                MarketSearchField(isOpen: $searchOpen)
+            } else {
+                MarketTabBar()
+            }
             CurrencyPicker()
                 .padding(.top, 12)
             SortBar()
@@ -107,13 +113,16 @@ struct DashboardView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.immediately)
             .refreshable {
                 await store.refresh()               // 당겨서 새로고침 (유일한 수동 갱신)
                 // 수동 갱신 시 다이나믹 아일랜드 안내 다시 노출
                 withAnimation(.snappy) { islandTipDismissed = false }
             }
             .overlay {
-                if store.marketTab == .favorites && store.displayedTickers.isEmpty {
+                if store.isSearching {
+                    if store.displayedTickers.isEmpty { SearchEmptyView() }
+                } else if store.marketTab == .favorites && store.displayedTickers.isEmpty {
                     FavoritesEmptyView()
                 }
             }
@@ -184,41 +193,6 @@ private struct MarketTabBar: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("market.tab.\(tab.id)")
-    }
-}
-
-/// 즐겨찾기 탭이 비었을 때 — 추가 방법 안내 + 전체 목록으로 가는 버튼.
-private struct FavoritesEmptyView: View {
-    @Environment(PriceStore.self) private var store
-
-    var body: some View {
-        let lang = store.appLanguage
-        VStack(spacing: 14) {
-            Image(systemName: "star")
-                .font(.system(size: 36))
-                .foregroundStyle(.tertiary)
-            Text(lang.t("아직 즐겨찾기가 없어요", "No favorites yet"))
-                .font(.pd(16, .semibold, relativeTo: .headline))
-            Text(lang.t("종목 이름 앞의 ☆를 눌러 추가하세요",
-                        "Tap the ☆ next to a name to add one"))
-                .font(.pd(13, .regular, relativeTo: .subheadline))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button {
-                Haptics.tap()
-                store.marketTab = .all
-            } label: {
-                Text(lang.t("전체 종목 보기", "Browse all"))
-                    .font(.pd(14, .semibold, relativeTo: .subheadline))
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 10)
-                    .background(Theme.accent, in: Capsule())
-                    .foregroundStyle(.white)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("favorites.browseAll")
-        }
-        .padding(40)
     }
 }
 
@@ -338,6 +312,7 @@ private struct SortSheet: View {
 
 private struct HeaderView: View {
     @Environment(PriceStore.self) private var store
+    @Binding var searchOpen: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -345,6 +320,23 @@ private struct HeaderView: View {
                 Text("FOMO24")
                     .font(.pd(28, .bold, relativeTo: .largeTitle))
                 livePill
+                Spacer()
+                if !searchOpen {
+                    Button {
+                        Haptics.tap()
+                        searchOpen = true
+                        Metrics.event("market_search")
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(.primary)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(lang.t("종목 검색", "Search"))
+                    .accessibilityIdentifier("market.search.open")
+                }
             }
             marketPulse
         }
